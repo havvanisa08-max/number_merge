@@ -34,8 +34,11 @@ lib/
   ui/          Tema, ekranlar (menü, oyun, nasıl oynanır), widget'lar
   main.dart    Uygulama girişi
 assets/sounds/ Oyunun kendi ürettiği ses efektleri
+assets/icon/, assets/splash/  İkon ve açılış ekranı kaynak görselleri
 tool/gen_sounds.dart  Sesleri sıfırdan sentezleyen betik (dart run tool/gen_sounds.dart)
-test/          Motor, kayıt, menü, oyun ekranı ve aşama 5 testleri
+tool/gen_art.dart     İkon, açılış ve mağaza görsellerini çizen betik (flutter test tool/gen_art.dart)
+test/          Motor, kayıt, menü, oyun ekranı, gezinme ve aşama 5 testleri
+store/         Play Store: gizlilik politikası, mağaza metinleri, veri güvenliği, görseller
 shots/         Emülatör ekran görüntüleri
 ```
 
@@ -46,3 +49,17 @@ flutter pub get
 flutter test
 flutter run
 ```
+
+## Yayın (Google Play)
+- Paket adı: `com.nisgame.numbermerge`; sürüm `pubspec.yaml` içindeki `version`
+  satırından gelir (`1.0.0+1` = sürüm adı 1.0.0, sürüm kodu 1). Her yüklemede `+`
+  sonrasını artır.
+- Paket adı ve SDK sürümleri tek yerde: `android/app/build.gradle.kts` (hedef API 36,
+  en düşük API 24). Paket adını değiştirirsen `MainActivity.kt` klasörünü de taşı.
+- İmzalama: `android/key.properties` + `android/upload-keystore.jks` (git'e girmez,
+  mutlaka yedekle; bkz. `android/BACKUP_README.txt`).
+- Derleme: `flutter build appbundle --release` → `build/app/outputs/bundle/release/app-release.aab`
+- İkon / açılış: `flutter test tool/gen_art.dart`, `dart run flutter_launcher_icons`,
+  `dart run flutter_native_splash:create`
+- Yayından önce: `lib/config/ad_config.dart` ve `AndroidManifest.xml` içindeki AdMob
+  **test** kimliklerini kendi gerçek kimliklerinle değiştir.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -23,34 +24,74 @@ class MenuScreen extends StatefulWidget {
 class _MenuScreenState extends State<MenuScreen> {
   late final AppServices _services = AppScope.of(context);
 
-  Future<void> _openGame(GameEngine engine) async {
-    final storage = _services.storage;
-    if (!storage.tutorialSeen) {
-      await showTutorial(context);
-      storage.tutorialSeen = true;
-      if (!mounted) return;
+  /// Bir ekran açılırken gelen ikinci dokunuşları yok sayar (çift dokunuş
+  /// iki öğretici/iki oyun ekranı açmasın).
+  bool _busy = false;
+
+  /// Üstteki ekran kapanırken (solarken) gelen dokunuş alttaki menüye geçer;
+  /// kısa bir süre menü dokunuşlarını yok say ki aynı yere yapılan ikinci
+  /// dokunuş yeni bir ekran açmasın.
+  Timer? _quiet;
+
+  void _quietForAWhile() {
+    _quiet?.cancel();
+    _quiet = Timer(const Duration(milliseconds: 400), () => _quiet = null);
+  }
+
+  @override
+  void dispose() {
+    _quiet?.cancel();
+    super.dispose();
+  }
+
+  bool get _canNavigate =>
+      !_busy && _quiet == null && (ModalRoute.of(context)?.isCurrent ?? true);
+
+  Future<void> _openGame(GameEngine Function() engine) async {
+    if (!_canNavigate) return;
+    _busy = true;
+    try {
+      _services.audio.play(Sfx.tap);
+      _services.haptics.select();
+      final storage = _services.storage;
+      final game = engine();
+      if (!storage.tutorialSeen) {
+        await showTutorial(context);
+        storage.tutorialSeen = true;
+        if (!mounted) return;
+      }
+      final opened = Navigator.of(context).push(
+        FadeScaleRoute(builder: (_) => GameScreen(engine: game)),
+      );
+      _busy = false;
+      await opened;
+    } finally {
+      _busy = false;
+      _quietForAWhile();
     }
-    await Navigator.of(context).push(
-      FadeScaleRoute(builder: (_) => GameScreen(engine: engine)),
-    );
   }
 
   void _play() {
-    _services.audio.play(Sfx.tap);
-    _services.haptics.select();
-    _openGame(_services.storage.loadGame() ?? GameEngine());
+    _openGame(() => _services.storage.loadGame() ?? GameEngine());
   }
 
-  Future<void> _newGame() async {
-    _services.audio.play(Sfx.tap);
-    _services.haptics.select();
-    await _services.storage.clearGame();
-    await _openGame(GameEngine());
+  void _newGame() {
+    _openGame(() {
+      _services.storage.clearGame();
+      return GameEngine();
+    });
   }
 
-  void _openHelp() {
-    _services.audio.play(Sfx.tap);
-    showTutorial(context);
+  Future<void> _openHelp() async {
+    if (!_canNavigate) return;
+    _busy = true;
+    try {
+      _services.audio.play(Sfx.tap);
+      await showTutorial(context);
+    } finally {
+      _busy = false;
+      _quietForAWhile();
+    }
   }
 
   void _toggleSound() {

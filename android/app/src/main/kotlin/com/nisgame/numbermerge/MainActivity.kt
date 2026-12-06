@@ -1,4 +1,4 @@
-package com.numbermerge.number_merge
+package com.nisgame.numbermerge
 
 import io.flutter.embedding.android.FlutterActivity
 

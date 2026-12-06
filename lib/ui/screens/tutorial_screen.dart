@@ -70,9 +70,20 @@ class _TutorialScreenState extends State<TutorialScreen>
     super.dispose();
   }
 
-  void _close() => Navigator.of(context).pop();
+  bool _closing = false;
+
+  /// Yalnızca bir kez kapanır. Kapanış animasyonu sırasında gelen ikinci bir
+  /// dokunuş, alttaki ekranı (menüyü) kapatıp siyah ekran bırakmasın.
+  void _close() {
+    if (_closing) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    _closing = true;
+    Navigator.of(context).pop();
+  }
 
   void _next() {
+    if (_closing) return;
     if (_page == _steps.length - 1) {
       _close();
     } else {
