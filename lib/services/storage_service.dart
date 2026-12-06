@@ -63,6 +63,22 @@ class StorageService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------ Dil
+
+  static const _kLanguage = 'language';
+
+  /// Oyuncunun seçtiği dil kodu (`'tr'`, `'en'`); `null` = telefonun dili.
+  String? get languageCode => _prefs.getString(_kLanguage);
+
+  set languageCode(String? code) {
+    if (code == null) {
+      _prefs.remove(_kLanguage);
+    } else {
+      _prefs.setString(_kLanguage, code);
+    }
+    notifyListeners();
+  }
+
   // ------------------------------------------------------------ Eğitim
 
   static const _kTutorial = 'tutorial_seen';

@@ -1,0 +1,69 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "Number Merge",
+
+  "menuTagline": "Place · Merge · Chain",
+  "menuPlay": "Play",
+  "menuContinue": "Continue where you left off",
+  "menuNewGame": "New game",
+  "menuSound": "Sound",
+  "menuVibration": "Vibration",
+  "menuLanguage": "Language",
+  "menuBestScore": "BEST SCORE",
+  "menuHighestTile": "TOP TILE",
+  "menuHelp": "How to play",
+
+  "languageSheetTitle": "Language",
+  "languageAuto": "Automatic",
+  "languageAutoHint": "Follow the phone's language",
+  "languageTurkish": "Türkçe",
+  "languageEnglish": "English",
+
+  "statScore": "SCORE",
+  "statBest": "BEST",
+  "panelNext": "NEXT",
+  "panelThen": "THEN",
+  "panelHold": "HOLD",
+  "homeButton": "Main menu",
+  "restartButton": "Restart",
+
+  "undo": "Undo",
+  "undoOfferTitle": "Out of undos",
+  "undoOfferMessage": "Watch a short ad to earn 1 undo.",
+  "undoOfferAction": "Watch ad, +1 undo",
+  "adCancel": "Not now",
+  "adUnavailable": "Ad couldn't load right now",
+  "dialogClose": "Close",
+
+  "floaterRescue": "3 tiles cleared!",
+  "floaterChain": "Chain x{count}",
+  "@floaterChain": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "gameOverTitle": "Game over",
+  "gameOverTitleRecord": "Great game!",
+  "gameOverSubtitle": "No empty squares left",
+  "newRecord": "New record!",
+  "playAgain": "Play again",
+  "watchAd": "Watch ad",
+  "undosLeft": "{count} left",
+  "@undosLeft": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "rescueLabel": "Clear 3 tiles",
+  "rescueCaption": "Watch ad & continue",
+  "mainMenu": "Main menu",
+
+  "tutorialSkip": "Skip",
+  "tutorialNext": "Next",
+  "tutorialStart": "Start",
+  "tutorialStep1Title": "Tap an empty square",
+  "tutorialStep1Body": "Place the next tile on any empty square of the board.",
+  "tutorialStep2Title": "Merge matching numbers",
+  "tutorialStep2Body": "When equal numbers touch side by side or above each other, they merge and double. If the new number finds a match too, you build a chain and your score multiplies!",
+  "tutorialStep3Title": "Hold and Undo",
+  "tutorialStep3Body": "Save a tile for later with Hold. Fix a wrong move with Undo. The game ends when the board is full.",
+  "tutorialUndoCard": "UNDO"
+}

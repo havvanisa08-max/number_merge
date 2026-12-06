@@ -22,6 +22,15 @@
 - Reklam göstermeden önce Google UMP izin akışı çalışır (gerekli bölgelerde izin formu).
 - Çevrimdışıyken ya da reklam yüklenemezken reklamlı butonlar pasif görünür ("Reklam şu an yüklenemedi"); oyun etkilenmez.
 
+## Dil desteği
+- Arayüz **Türkçe** ve **İngilizce** (Flutter gen-l10n). Metinler `lib/l10n/app_tr.arb` ve
+  `lib/l10n/app_en.arb` içinde; `flutter gen-l10n` (ya da `flutter pub get`) Dart
+  dosyalarını yeniden üretir.
+- Varsayılan: telefonun dili Türkçe ise Türkçe, diğer tüm dillerde İngilizce.
+- Menüdeki **Dil** düğmesi: Otomatik / Türkçe / English; seçim kaydedilir.
+- Yeni dil eklemek: `app_xx.arb` dosyası ekle, `lib/ui/locale.dart` içindeki `appLocales`
+  listesine ve `android/app/src/main/res/xml/locales_config.xml` dosyasına ekle.
+
 ## Proje yapısı
 ```
 lib/
@@ -31,7 +40,8 @@ lib/
     spawner.dart  Sıradaki sayının ağırlıklı seçimi
   config/      Reklam kimlikleri (şimdilik test)
   services/    Kayıt (SharedPreferences), ses, titreşim, ödüllü reklam
-  ui/          Tema, ekranlar (menü, oyun, nasıl oynanır), widget'lar
+  l10n/        Çeviri dosyaları (app_tr.arb, app_en.arb) ve üretilen Dart sınıfları
+  ui/          Tema, dil seçimi (locale.dart), ekranlar (menü, oyun, nasıl oynanır), widget'lar
   main.dart    Uygulama girişi
 assets/sounds/ Oyunun kendi ürettiği ses efektleri
 assets/icon/, assets/splash/  İkon ve açılış ekranı kaynak görselleri
@@ -52,7 +62,7 @@ flutter run
 
 ## Yayın (Google Play)
 - Paket adı: `com.nisgame.numbermerge`; sürüm `pubspec.yaml` içindeki `version`
-  satırından gelir (`1.0.0+1` = sürüm adı 1.0.0, sürüm kodu 1). Her yüklemede `+`
+  satırından gelir (`1.0.0+2` = sürüm adı 1.0.0, sürüm kodu 2). Her yüklemede `+`
   sonrasını artır.
 - Paket adı ve SDK sürümleri tek yerde: `android/app/build.gradle.kts` (hedef API 36,
   en düşük API 24). Paket adını değiştirirsen `MainActivity.kt` klasörünü de taşı.

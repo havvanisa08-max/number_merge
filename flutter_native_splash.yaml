@@ -1,4 +1,4 @@
-﻿# Açılış ekranı: "dart run flutter_native_splash:create"
+# Açılış ekranı: "dart run flutter_native_splash:create"
 flutter_native_splash:
   color: "#FBF5EC"
   image: assets/splash/splash_logo.png

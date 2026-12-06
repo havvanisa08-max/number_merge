@@ -1,7 +1,8 @@
 # Number Merge — Play Store mağaza metinleri
 
-Play Console → Mağaza varlığı → Ana mağaza girişi. Türkçe varsayılan dil, İngilizce
-ikinci dil olarak eklenebilir. Sınırlar: uygulama adı ≤ 30, kısa açıklama ≤ 80,
+Play Console → Mağaza varlığı → Ana mağaza girişi. Oyun arayüzü Türkçe ve İngilizce;
+mağazada da iki dili ekle (varsayılan dil olarak İngilizce, küresel kitle için önerilir).
+İngilizce ekran görüntüleri: `store/screenshots/en/`; Türkçe: `store/screenshots/`. Sınırlar: uygulama adı ≤ 30, kısa açıklama ≤ 80,
 tam açıklama ≤ 4000 karakter.
 
 Kategori önerisi: **Oyun → Bulmaca**. Etiketler: Bulmaca, Sayı, Rahatlatıcı, Tek oyunculu,
@@ -42,6 +43,7 @@ NASIL OYNANIR
 • En iyi skor ve en büyük blok takibi
 • Kaldığın yerden devam et: oyunun otomatik kaydedilir
 • Ses ve titreşim ayarları
+• Türkçe ve İngilizce; telefonunun dilini otomatik seçer
 • Göz yormayan pastel tasarım, tek elle dikey oyun
 • İnternet gerekmez, her yerde oyna
 • Hesap yok, kayıt yok: hemen oyna
@@ -86,6 +88,7 @@ FEATURES
 • Best score and highest tile tracking
 • Continue where you left off: your game is saved automatically
 • Sound and vibration settings
+• English and Turkish, follows your phone's language
 • Soft pastel design, one-handed portrait play
 • No internet needed — play anywhere
 • No account, no sign-up: just play
@@ -95,10 +98,6 @@ There are no forced ads. Ads are shown only when you choose to watch one for an 
 undo or a "Clear 3 tiles" rescue.
 
 Ready to beat your own record? Place, merge, chain!
-
-> Not: Oyun arayüzü şu an yalnızca Türkçe. İngilizce mağaza metnini kullanacaksan,
-> ileride arayüze İngilizce dil desteği eklemek iyi olur (Play, metin ile uygulama
-> dilinin uyuşmasını bekler).
 
 ---
 
@@ -112,6 +111,10 @@ Ready to beat your own record? Place, merge, chain!
 | `screenshots/02_oyun.png` | Telefon ekran görüntüsü | 1080x1920 |
 | `screenshots/03_zincir.png` | Telefon ekran görüntüsü | 1080x1920 |
 | `screenshots/04_oyun_sonu.png` | Telefon ekran görüntüsü | 1080x1920 |
+| `screenshots/en/01_menu.png` | Phone screenshot (English) | 1080x1920 |
+| `screenshots/en/02_game.png` | Phone screenshot (English) | 1080x1920 |
+| `screenshots/en/03_how_to_play.png` | Phone screenshot (English) | 1080x1920 |
+| `screenshots/en/04_game_over.png` | Phone screenshot (English) | 1080x1920 |
 
 Görseller `flutter test tool/gen_art.dart` ile yeniden üretilebilir (ikon ve öne çıkan
 grafik).

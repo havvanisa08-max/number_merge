@@ -9,6 +9,7 @@ import '../../game/models.dart';
 import '../../services/ads_service.dart';
 import '../../services/app_services.dart';
 import '../../services/audio_service.dart';
+import '../locale.dart';
 import '../theme.dart';
 import '../widgets/board_view.dart';
 import '../widgets/buttons.dart';
@@ -144,10 +145,11 @@ class _GameScreenState extends State<GameScreen> {
     if (!_undoAvailable) return;
     _services.audio.play(Sfx.tap);
     if (_engine.undosLeft == 0) {
+      final l10n = context.l10n;
       final earned = await _offerRewardedAd(
-        title: 'Geri al hakkın kalmadı',
-        message: 'Kısa bir reklam izleyerek 1 geri al hakkı kazanabilirsin.',
-        action: 'Reklam izle, +1 geri al',
+        title: l10n.undoOfferTitle,
+        message: l10n.undoOfferMessage,
+        action: l10n.undoOfferAction,
       );
       if (!earned || !mounted) return;
       _engine.addUndo(1);
@@ -212,14 +214,14 @@ class _GameScreenState extends State<GameScreen> {
         final shown = _tiles[tile.id];
         if (shown != null) _tiles[tile.id] = shown.copyWith(vanish: true);
       }
-      _addFloater(const Pos(2, 2), '3 kare açıldı!', highlight: true);
+      _addFloater(const Pos(2, 2), context.l10n.floaterRescue, highlight: true);
     });
     _save();
     _dropVanished();
   }
 
   /// Ödüllü reklam teklif eder. Oyuncu kabul edip reklamı sonuna kadar
-  /// izlerse 	rue döner. Reklam hazır değilse buton pasif görünür.
+  /// izlerse true döner. Reklam hazır değilse buton pasif görünür.
   Future<bool> _offerRewardedAd({
     required String title,
     required String message,
@@ -229,7 +231,7 @@ class _GameScreenState extends State<GameScreen> {
     final accepted = await showGeneralDialog<bool>(
       context: context,
       barrierDismissible: true,
-      barrierLabel: 'Kapat',
+      barrierLabel: context.l10n.dialogClose,
       barrierColor: AppColors.ink.withValues(alpha: 0.25),
       transitionDuration: const Duration(milliseconds: 220),
       transitionBuilder: (_, anim, __, child) => FadeTransition(
@@ -301,7 +303,8 @@ class _GameScreenState extends State<GameScreen> {
               _displayScore += event.points;
               _addFloater(event.target, '+${event.points}');
               if (event.chainStep >= 2) {
-                _addFloater(event.target, 'Zincir x${event.chainStep}',
+                _addFloater(
+                    event.target, context.l10n.floaterChain(event.chainStep),
                     highlight: true);
               }
             });
@@ -367,6 +370,8 @@ class _GameScreenState extends State<GameScreen> {
                     final side = [
                       c.maxWidth - 32,
                       c.maxHeight * 0.56,
+                      // Kısa ekranlarda başlık, paneller ve Geri al için yer bırak.
+                      c.maxHeight - 310,
                       480.0,
                     ].reduce(min);
                     return Center(
@@ -459,6 +464,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       children: [
         RoundIconButton(
@@ -470,10 +476,10 @@ class _Header extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           flex: 5,
-          child: _StatCard(label: 'PUAN', value: score, big: true),
+          child: _StatCard(label: l10n.statScore, value: score, big: true),
         ),
         const SizedBox(width: 10),
-        Expanded(flex: 4, child: _StatCard(label: 'EN İYİ', value: best)),
+        Expanded(flex: 4, child: _StatCard(label: l10n.statBest, value: best)),
         const SizedBox(width: 12),
         RoundIconButton(
           key: const ValueKey('restart-button'),
@@ -567,6 +573,7 @@ class _GameOverOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final undoNeedsAd = undosLeft == 0;
     final undoEnabled = canUndo && (!undoNeedsAd || adReady);
     final adMissing = !adReady && (canRescue || (canUndo && undoNeedsAd));
@@ -600,14 +607,16 @@ class _GameOverOverlay extends StatelessWidget {
               children: [
                 if (newRecord) const _RecordBadge(),
                 Text(
-                  newRecord ? 'Harika oyun!' : 'Oyun bitti',
+                  newRecord ? l10n.gameOverTitleRecord : l10n.gameOverTitle,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
                       fontSize: 30, fontWeight: FontWeight.w900),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Tahtada boş kare kalmadı',
-                  style: TextStyle(
+                Text(
+                  l10n.gameOverSubtitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
                     color: AppColors.inkSoft,
                     fontWeight: FontWeight.w600,
                   ),
@@ -617,7 +626,7 @@ class _GameOverOverlay extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _ResultStat(
-                        label: 'PUAN',
+                        label: l10n.statScore,
                         value: score,
                         color: AppColors.accentDark,
                       ),
@@ -625,7 +634,7 @@ class _GameOverOverlay extends StatelessWidget {
                     Container(width: 1.5, height: 48, color: AppColors.slot),
                     Expanded(
                       child: _ResultStat(
-                        label: 'EN İYİ',
+                        label: l10n.statBest,
                         value: best,
                         color: AppColors.ink,
                       ),
@@ -635,7 +644,7 @@ class _GameOverOverlay extends StatelessWidget {
                 const SizedBox(height: 22),
                 PillButton(
                   key: const ValueKey('replay-button'),
-                  label: 'Tekrar oyna',
+                  label: l10n.playAgain,
                   icon: Icons.replay_rounded,
                   onTap: onReplay,
                 ),
@@ -648,10 +657,10 @@ class _GameOverOverlay extends StatelessWidget {
                           child: _SecondaryAction(
                             key: const ValueKey('gameover-undo'),
                             icon: Icons.undo_rounded,
-                            label: 'Geri al',
+                            label: l10n.undo,
                             caption: undoNeedsAd
-                                ? 'Reklam izle'
-                                : '$undosLeft hak kaldı',
+                                ? l10n.watchAd
+                                : l10n.undosLeft(undosLeft),
                             showAdMark: undoNeedsAd,
                             enabled: undoEnabled,
                             onTap: onUndo,
@@ -663,8 +672,8 @@ class _GameOverOverlay extends StatelessWidget {
                           child: _SecondaryAction(
                             key: const ValueKey('gameover-rescue'),
                             icon: Icons.grid_view_rounded,
-                            label: '3 kare aç',
-                            caption: 'Reklam izle, devam et',
+                            label: l10n.rescueLabel,
+                            caption: l10n.rescueCaption,
                             showAdMark: true,
                             enabled: adReady,
                             onTap: onRescue,
@@ -673,11 +682,12 @@ class _GameOverOverlay extends StatelessWidget {
                     ],
                   ),
                   if (adMissing)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'Reklam şu an yüklenemedi',
-                        style: TextStyle(
+                        l10n.adUnavailable,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.inkSoft,
                           fontWeight: FontWeight.w600,
@@ -688,7 +698,7 @@ class _GameOverOverlay extends StatelessWidget {
                 const SizedBox(height: 12),
                 PillButton(
                   key: const ValueKey('gameover-menu-button'),
-                  label: 'Ana menü',
+                  label: l10n.mainMenu,
                   icon: Icons.home_rounded,
                   primary: false,
                   height: 52,
@@ -768,7 +778,8 @@ class _SecondaryAction extends StatelessWidget {
                   Flexible(
                     child: Text(
                       caption,
-                      maxLines: 1,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 11,
@@ -820,9 +831,14 @@ class _UndoButton extends StatelessWidget {
             children: [
               const Icon(Icons.undo_rounded, color: AppColors.ink, size: 24),
               const SizedBox(width: 8),
-              const Text(
-                'Geri al',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+              Flexible(
+                child: Text(
+                  context.l10n.undo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w900),
+                ),
               ),
               const SizedBox(width: 10),
               AnimatedSwitcher(
@@ -926,11 +942,12 @@ class _AdOfferDialog extends StatelessWidget {
                   ),
                 ),
                 if (!rewards.isReady)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      'Reklam şu an yüklenemedi',
-                      style: TextStyle(
+                      context.l10n.adUnavailable,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
                         fontSize: 12,
                         color: AppColors.inkSoft,
                         fontWeight: FontWeight.w600,
@@ -941,9 +958,9 @@ class _AdOfferDialog extends StatelessWidget {
                 TextButton(
                   key: const ValueKey('ad-offer-cancel'),
                   onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text(
-                    'Vazgeç',
-                    style: TextStyle(
+                  child: Text(
+                    context.l10n.adCancel,
+                    style: const TextStyle(
                       color: AppColors.inkSoft,
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
@@ -1017,14 +1034,15 @@ class _RecordBadge extends StatelessWidget {
           color: const Color(0xFFEDBB45),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.emoji_events_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 6),
+            const Icon(Icons.emoji_events_rounded,
+                color: Colors.white, size: 20),
+            const SizedBox(width: 6),
             Text(
-              'Yeni rekor!',
-              style: TextStyle(
+              context.l10n.newRecord,
+              style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
                 fontSize: 16,

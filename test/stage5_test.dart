@@ -8,6 +8,7 @@ import 'package:number_merge/services/app_services.dart';
 import 'package:number_merge/ui/screens/game_screen.dart';
 import 'package:number_merge/ui/screens/menu_screen.dart';
 import 'package:number_merge/ui/screens/tutorial_screen.dart';
+import 'package:number_merge/ui/locale.dart';
 import 'package:number_merge/ui/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,6 +36,9 @@ Future<AppServices> _pumpGame(
     services: services,
     child: MaterialApp(
       theme: buildAppTheme(),
+      locale: const Locale('tr'),
+      supportedLocales: appLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: GameScreen(engine: engine),
     ),
   ));
@@ -56,7 +60,7 @@ void main() {
     testWidgets('ilk oyundan önce bir kez gösterilir, sonra gösterilmez',
         (tester) async {
       _phone(tester);
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({'language': 'tr'});
       final services = await AppServices.forTest();
       await tester.pumpWidget(NumberMergeApp(services: services));
       await _advance(tester);
@@ -91,7 +95,7 @@ void main() {
     testWidgets('Atla ile geçilir; menüdeki yardım düğmesi yeniden açar',
         (tester) async {
       _phone(tester);
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({'language': 'tr'});
       final services = await AppServices.forTest();
       await tester.pumpWidget(NumberMergeApp(services: services));
       await _advance(tester);

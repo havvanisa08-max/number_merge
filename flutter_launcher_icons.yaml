@@ -1,4 +1,4 @@
-﻿# İkonlar: önce "flutter test tool/gen_art.dart", sonra "dart run flutter_launcher_icons".
+# İkonlar: önce "flutter test tool/gen_art.dart", sonra "dart run flutter_launcher_icons".
 flutter_launcher_icons:
   android: "ic_launcher"
   ios: false

@@ -5,6 +5,7 @@ import 'package:number_merge/game/engine.dart';
 import 'package:number_merge/game/models.dart';
 import 'package:number_merge/services/app_services.dart';
 import 'package:number_merge/ui/screens/game_screen.dart';
+import 'package:number_merge/ui/locale.dart';
 import 'package:number_merge/ui/theme.dart';
 
 Future<void> _pumpScreen(WidgetTester tester, GameEngine engine) async {
@@ -17,6 +18,9 @@ Future<void> _pumpScreen(WidgetTester tester, GameEngine engine) async {
     services: services,
     child: MaterialApp(
       theme: buildAppTheme(),
+      locale: const Locale('tr'),
+      supportedLocales: appLocales,
+      localizationsDelegates: appLocalizationsDelegates,
       home: GameScreen(engine: engine),
     ),
   ));

@@ -1,0 +1,6 @@
+# Çeviriler: lib/l10n/app_*.arb  ->  "flutter gen-l10n" (flutter run/test/build bunu kendisi de yapar)
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false

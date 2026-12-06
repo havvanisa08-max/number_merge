@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../game/engine.dart';
 import '../../services/app_services.dart';
 import '../../services/audio_service.dart';
+import '../locale.dart';
 import '../theme.dart';
 import '../widgets/buttons.dart';
 import '../widgets/tile_view.dart';
@@ -108,9 +109,33 @@ class _MenuScreenState extends State<MenuScreen> {
     _services.audio.play(Sfx.tap);
   }
 
+  Future<void> _chooseLanguage() async {
+    if (!_canNavigate) return;
+    _busy = true;
+    try {
+      _services.audio.play(Sfx.tap);
+      _services.haptics.select();
+      final storage = _services.storage;
+      final choice = await showModalBottomSheet<_LanguageChoice>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (_) => _LanguageSheet(current: storage.languageCode),
+      );
+      if (choice != null && mounted) {
+        storage.languageCode = choice.code;
+        _services.audio.play(Sfx.tap);
+      }
+    } finally {
+      _busy = false;
+      _quietForAWhile();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final storage = _services.storage;
+    final l10n = context.l10n;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark.copyWith(
         statusBarColor: Colors.transparent,
@@ -130,77 +155,105 @@ class _MenuScreenState extends State<MenuScreen> {
               listenable: storage,
               builder: (context, _) => LayoutBuilder(builder: (context, c) {
                 final width = min(c.maxWidth - 48, 400.0);
-                return Center(
-                  child: SizedBox(
-                    width: width,
-                    child: Column(
-                      children: [
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: RoundIconButton(
-                              key: const ValueKey('help-button'),
-                              icon: Icons.question_mark_rounded,
-                              size: 46,
-                              onTap: _openHelp,
-                            ),
+                // Kısa ekranlarda her şey biraz küçülür; yine sığmazsa
+                // menü kaydırılabilir olur (taşma yerine).
+                final compact = c.maxHeight < 700;
+                return SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: c.maxHeight),
+                    child: IntrinsicHeight(
+                      child: Center(
+                        child: SizedBox(
+                          width: width,
+                          child: Column(
+                            children: [
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Padding(
+                                  padding:
+                                      EdgeInsets.only(top: compact ? 4 : 8),
+                                  child: RoundIconButton(
+                                    key: const ValueKey('help-button'),
+                                    icon: Icons.question_mark_rounded,
+                                    size: compact ? 42 : 46,
+                                    onTap: _openHelp,
+                                  ),
+                                ),
+                              ),
+                              const Spacer(flex: 2),
+                              _AnimatedLogo(
+                                  width: compact ? width * 0.7 : width),
+                              SizedBox(height: compact ? 12 : 22),
+                              _Title(compact: compact),
+                              const Spacer(flex: 2),
+                              _BestCard(
+                                best: storage.bestScore,
+                                highestTile: storage.highestTile,
+                              ),
+                              const Spacer(flex: 2),
+                              PillButton(
+                                key: const ValueKey('play-button'),
+                                label: l10n.menuPlay,
+                                subtitle: storage.hasSavedGame
+                                    ? l10n.menuContinue
+                                    : null,
+                                icon: Icons.play_arrow_rounded,
+                                height: compact ? 64 : 72,
+                                onTap: _play,
+                              ),
+                              SizedBox(height: compact ? 10 : 14),
+                              PillButton(
+                                key: const ValueKey('new-game-button'),
+                                label: l10n.menuNewGame,
+                                icon: Icons.add_rounded,
+                                primary: false,
+                                height: compact ? 52 : 58,
+                                onTap: _newGame,
+                              ),
+                              const Spacer(flex: 2),
+                              const SizedBox(height: 12),
+                              ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 320),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                        child: _Toggle(
+                                      key: const ValueKey('sound-toggle'),
+                                      label: l10n.menuSound,
+                                      on: storage.soundOn,
+                                      iconOn: Icons.volume_up_rounded,
+                                      iconOff: Icons.volume_off_rounded,
+                                      onTap: _toggleSound,
+                                    )),
+                                    Expanded(
+                                        child: _Toggle(
+                                      key: const ValueKey('vibration-toggle'),
+                                      label: l10n.menuVibration,
+                                      on: storage.vibrationOn,
+                                      iconOn: Icons.vibration_rounded,
+                                      iconOff: Icons.mobile_off_rounded,
+                                      onTap: _toggleVibration,
+                                    )),
+                                    Expanded(
+                                        child: _Toggle(
+                                      key: const ValueKey('language-button'),
+                                      label: l10n.menuLanguage,
+                                      on: true,
+                                      iconOn: Icons.language_rounded,
+                                      iconOff: Icons.language_rounded,
+                                      onTap: _chooseLanguage,
+                                    )),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const Spacer(flex: 1),
+                            ],
                           ),
                         ),
-                        const Spacer(flex: 2),
-                        _AnimatedLogo(width: width),
-                        const SizedBox(height: 22),
-                        const _Title(),
-                        const Spacer(flex: 2),
-                        _BestCard(
-                          best: storage.bestScore,
-                          highestTile: storage.highestTile,
-                        ),
-                        const Spacer(flex: 2),
-                        PillButton(
-                          key: const ValueKey('play-button'),
-                          label: 'Oyna',
-                          subtitle: storage.hasSavedGame
-                              ? 'Kaldığın yerden devam et'
-                              : null,
-                          icon: Icons.play_arrow_rounded,
-                          height: 72,
-                          onTap: _play,
-                        ),
-                        const SizedBox(height: 14),
-                        PillButton(
-                          key: const ValueKey('new-game-button'),
-                          label: 'Yeni oyun',
-                          icon: Icons.add_rounded,
-                          primary: false,
-                          height: 58,
-                          onTap: _newGame,
-                        ),
-                        const Spacer(flex: 2),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _Toggle(
-                              key: const ValueKey('sound-toggle'),
-                              label: 'Ses',
-                              on: storage.soundOn,
-                              iconOn: Icons.volume_up_rounded,
-                              iconOff: Icons.volume_off_rounded,
-                              onTap: _toggleSound,
-                            ),
-                            const SizedBox(width: 36),
-                            _Toggle(
-                              key: const ValueKey('vibration-toggle'),
-                              label: 'Titreşim',
-                              on: storage.vibrationOn,
-                              iconOn: Icons.vibration_rounded,
-                              iconOff: Icons.mobile_off_rounded,
-                              onTap: _toggleVibration,
-                            ),
-                          ],
-                        ),
-                        const Spacer(flex: 1),
-                      ],
+                      ),
                     ),
                   ),
                 );
@@ -214,16 +267,18 @@ class _MenuScreenState extends State<MenuScreen> {
 }
 
 class _Title extends StatelessWidget {
-  const _Title();
+  final bool compact;
+  const _Title({this.compact = false});
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    final size = compact ? 32.0 : 44.0;
+    return Column(
       children: [
         Text(
           'NUMBER',
           style: TextStyle(
-            fontSize: 44,
+            fontSize: size,
             fontWeight: FontWeight.w900,
             letterSpacing: 2,
             height: 1,
@@ -233,17 +288,18 @@ class _Title extends StatelessWidget {
         Text(
           'MERGE',
           style: TextStyle(
-            fontSize: 44,
+            fontSize: size,
             fontWeight: FontWeight.w900,
             letterSpacing: 6,
             height: 1.05,
             color: AppColors.accentDark,
           ),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
-          'Yerleştir · Birleştir · Zincirle',
-          style: TextStyle(
+          context.l10n.menuTagline,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: AppColors.inkSoft,
@@ -354,9 +410,9 @@ class _BestCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'EN İYİ SKOR',
-                  style: TextStyle(
+                Text(
+                  context.l10n.menuBestScore,
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,
@@ -378,9 +434,9 @@ class _BestCard extends StatelessWidget {
           if (highestTile > 0)
             Column(
               children: [
-                const Text(
-                  'EN BÜYÜK',
-                  style: TextStyle(
+                Text(
+                  context.l10n.menuHighestTile,
+                  style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.2,
@@ -424,15 +480,124 @@ class _Toggle extends StatelessWidget {
           size: 56,
         ),
         const SizedBox(height: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.inkSoft,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.inkSoft,
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Dil seçim sayfasından dönen seçim; [code] `null` ise telefonun dili.
+class _LanguageChoice {
+  final String? code;
+  const _LanguageChoice(this.code);
+}
+
+/// Alttan açılan küçük dil seçici: Otomatik / Türkçe / English.
+class _LanguageSheet extends StatelessWidget {
+  final String? current;
+
+  const _LanguageSheet({required this.current});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget option(String key, String? code, String title, [String? hint]) {
+      final selected = current == code;
+      return Pressable(
+        key: ValueKey(key),
+        onTap: () => Navigator.of(context).pop(_LanguageChoice(code)),
+        child: Container(
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.accent : AppColors.background,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? AppColors.accent : AppColors.board,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        color: selected ? Colors.white : AppColors.ink,
+                      ),
+                    ),
+                    if (hint != null)
+                      Text(
+                        hint,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: selected
+                              ? Colors.white.withValues(alpha: 0.85)
+                              : AppColors.inkSoft,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (selected)
+                const Icon(Icons.check_rounded, color: Colors.white, size: 24),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: softShadow,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.language_rounded,
+                      color: AppColors.accentDark, size: 26),
+                  const SizedBox(width: 10),
+                  Text(
+                    l10n.languageSheetTitle,
+                    style: const TextStyle(
+                        fontSize: 22, fontWeight: FontWeight.w900),
+                  ),
+                ],
+              ),
+              option(
+                  'lang-auto', null, l10n.languageAuto, l10n.languageAutoHint),
+              option('lang-tr', 'tr', l10n.languageTurkish),
+              option('lang-en', 'en', l10n.languageEnglish),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

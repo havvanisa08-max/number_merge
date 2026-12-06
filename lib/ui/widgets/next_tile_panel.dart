@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../locale.dart';
 import '../theme.dart';
 import 'tile_view.dart';
 
@@ -25,6 +26,7 @@ class NextTilePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unit = width / 6.2;
+    final l10n = context.l10n;
     return SizedBox(
       width: width,
       child: Row(
@@ -33,7 +35,7 @@ class NextTilePanel extends StatelessWidget {
           Expanded(
             flex: 3,
             child: _Card(
-              label: 'SONRA',
+              label: l10n.panelThen,
               child: _SwitchingTile(value: next, size: unit * 0.95),
             ),
           ),
@@ -41,7 +43,7 @@ class NextTilePanel extends StatelessWidget {
           Expanded(
             flex: 4,
             child: _Card(
-              label: 'SIRADAKİ',
+              label: l10n.panelNext,
               emphasized: true,
               child: _SwitchingTile(value: current, size: unit * 1.45),
             ),
@@ -51,7 +53,7 @@ class NextTilePanel extends StatelessWidget {
             flex: 3,
             child: _Card(
               key: const ValueKey('hold-card'),
-              label: 'CEP',
+              label: l10n.panelHold,
               onTap: holdEnabled ? onHold : null,
               dimmed: !holdEnabled,
               child: held == null

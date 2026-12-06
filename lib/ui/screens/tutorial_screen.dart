@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../locale.dart';
 import '../theme.dart';
 import '../widgets/buttons.dart';
 import '../widgets/tile_view.dart';
@@ -43,25 +44,29 @@ class _TutorialScreenState extends State<TutorialScreen>
     duration: const Duration(milliseconds: 2400),
   )..repeat();
 
-  static final _steps = [
-    _Step(
-      'Boş kareye dokun',
-      'Sıradaki bloğu tahtada istediğin boş kareye yerleştir.',
-      (t) => _PlaceArt(t: t),
-    ),
-    _Step(
-      'Eşleri birleştir',
-      'Aynı sayılar yan yana ya da alt alta gelince birleşip ikiye katlanır. '
-          'Yeni sayı da eşini bulursa zincir kurarsın, puan katlanır!',
-      (t) => _ChainArt(t: t),
-    ),
-    _Step(
-      'Cep ve Geri al',
-      'Cep ile bir bloğu sonraya sakla. Yanlış hamleyi Geri al ile düzelt. '
-          'Tahta dolunca oyun biter.',
-      (t) => _ToolsArt(t: t),
-    ),
-  ];
+  static const _stepCount = 3;
+
+  /// Adımlar seçili dile göre her çizimde yeniden kurulur.
+  List<_Step> _stepsFor(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      _Step(
+        l10n.tutorialStep1Title,
+        l10n.tutorialStep1Body,
+        (t) => _PlaceArt(t: t),
+      ),
+      _Step(
+        l10n.tutorialStep2Title,
+        l10n.tutorialStep2Body,
+        (t) => _ChainArt(t: t),
+      ),
+      _Step(
+        l10n.tutorialStep3Title,
+        l10n.tutorialStep3Body,
+        (t) => _ToolsArt(t: t),
+      ),
+    ];
+  }
 
   @override
   void dispose() {
@@ -84,7 +89,7 @@ class _TutorialScreenState extends State<TutorialScreen>
 
   void _next() {
     if (_closing) return;
-    if (_page == _steps.length - 1) {
+    if (_page == _stepCount - 1) {
       _close();
     } else {
       _pages.nextPage(
@@ -96,7 +101,9 @@ class _TutorialScreenState extends State<TutorialScreen>
 
   @override
   Widget build(BuildContext context) {
-    final last = _page == _steps.length - 1;
+    final l10n = context.l10n;
+    final steps = _stepsFor(context);
+    final last = _page == _stepCount - 1;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -112,9 +119,9 @@ class _TutorialScreenState extends State<TutorialScreen>
                     child: TextButton(
                       key: const ValueKey('tutorial-skip'),
                       onPressed: _close,
-                      child: const Text(
-                        'Atla',
-                        style: TextStyle(
+                      child: Text(
+                        l10n.tutorialSkip,
+                        style: const TextStyle(
                           color: AppColors.inkSoft,
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
@@ -125,47 +132,51 @@ class _TutorialScreenState extends State<TutorialScreen>
                   Expanded(
                     child: PageView.builder(
                       controller: _pages,
-                      itemCount: _steps.length,
+                      itemCount: _stepCount,
                       onPageChanged: (i) => setState(() => _page = i),
                       itemBuilder: (context, i) {
-                        final step = _steps[i];
-                        return Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              height: 230,
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: AppColors.card,
-                                borderRadius: BorderRadius.circular(32),
-                                boxShadow: softShadow,
-                              ),
-                              child: AnimatedBuilder(
-                                animation: _loop,
-                                builder: (_, __) => step.art(_loop.value),
-                              ),
+                        final step = steps[i];
+                        return Center(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  height: 230,
+                                  width: double.infinity,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.card,
+                                    borderRadius: BorderRadius.circular(32),
+                                    boxShadow: softShadow,
+                                  ),
+                                  child: AnimatedBuilder(
+                                    animation: _loop,
+                                    builder: (_, __) => step.art(_loop.value),
+                                  ),
+                                ),
+                                const SizedBox(height: 32),
+                                Text(
+                                  step.title,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  step.body,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    height: 1.4,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.inkSoft,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 32),
-                            Text(
-                              step.title,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              step.body,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                height: 1.4,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.inkSoft,
-                              ),
-                            ),
-                          ],
+                          ),
                         );
                       },
                     ),
@@ -173,7 +184,7 @@ class _TutorialScreenState extends State<TutorialScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      for (var i = 0; i < _steps.length; i++)
+                      for (var i = 0; i < _stepCount; i++)
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 220),
                           margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -190,7 +201,7 @@ class _TutorialScreenState extends State<TutorialScreen>
                   const SizedBox(height: 22),
                   PillButton(
                     key: const ValueKey('tutorial-next'),
-                    label: last ? 'Başla' : 'İleri',
+                    label: last ? l10n.tutorialStart : l10n.tutorialNext,
                     icon: last
                         ? Icons.play_arrow_rounded
                         : Icons.arrow_forward_rounded,
@@ -355,9 +366,9 @@ class _ChainArt extends StatelessWidget {
                       color: AppColors.accent,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Text(
-                      'Zincir x2',
-                      style: TextStyle(
+                    child: Text(
+                      context.l10n.floaterChain(2),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w900,
                       ),
@@ -413,10 +424,11 @@ class _ToolsArt extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          card('CEP', const TileFace(value: 16, size: 56), pulseA),
+          card(context.l10n.panelHold, const TileFace(value: 16, size: 56),
+              pulseA),
           const SizedBox(width: 24),
           card(
-            'GERİ AL',
+            context.l10n.tutorialUndoCard,
             Container(
               width: 56,
               height: 56,

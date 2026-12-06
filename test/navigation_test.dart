@@ -14,7 +14,7 @@ Future<void> _pumpApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues({'language': 'tr'});
   final services = await AppServices.forTest();
   await tester.pumpWidget(NumberMergeApp(services: services));
   await _advance(tester);

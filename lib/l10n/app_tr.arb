@@ -1,0 +1,63 @@
+{
+  "@@locale": "tr",
+
+  "appTitle": "Number Merge",
+
+  "menuTagline": "Yerleştir · Birleştir · Zincirle",
+  "menuPlay": "Oyna",
+  "menuContinue": "Kaldığın yerden devam et",
+  "menuNewGame": "Yeni oyun",
+  "menuSound": "Ses",
+  "menuVibration": "Titreşim",
+  "menuLanguage": "Dil",
+  "menuBestScore": "EN İYİ SKOR",
+  "menuHighestTile": "EN BÜYÜK",
+  "menuHelp": "Nasıl oynanır",
+
+  "languageSheetTitle": "Dil",
+  "languageAuto": "Otomatik",
+  "languageAutoHint": "Telefonun dilini kullan",
+  "languageTurkish": "Türkçe",
+  "languageEnglish": "English",
+
+  "statScore": "PUAN",
+  "statBest": "EN İYİ",
+  "panelNext": "SIRADAKİ",
+  "panelThen": "SONRA",
+  "panelHold": "CEP",
+  "homeButton": "Ana menü",
+  "restartButton": "Yeniden başla",
+
+  "undo": "Geri al",
+  "undoOfferTitle": "Geri al hakkın kalmadı",
+  "undoOfferMessage": "Kısa bir reklam izleyerek 1 geri al hakkı kazanabilirsin.",
+  "undoOfferAction": "Reklam izle, +1 geri al",
+  "adCancel": "Vazgeç",
+  "adUnavailable": "Reklam şu an yüklenemedi",
+  "dialogClose": "Kapat",
+
+  "floaterRescue": "3 kare açıldı!",
+  "floaterChain": "Zincir x{count}",
+
+  "gameOverTitle": "Oyun bitti",
+  "gameOverTitleRecord": "Harika oyun!",
+  "gameOverSubtitle": "Tahtada boş kare kalmadı",
+  "newRecord": "Yeni rekor!",
+  "playAgain": "Tekrar oyna",
+  "watchAd": "Reklam izle",
+  "undosLeft": "{count} hak kaldı",
+  "rescueLabel": "3 kare aç",
+  "rescueCaption": "Reklam izle, devam et",
+  "mainMenu": "Ana menü",
+
+  "tutorialSkip": "Atla",
+  "tutorialNext": "İleri",
+  "tutorialStart": "Başla",
+  "tutorialStep1Title": "Boş kareye dokun",
+  "tutorialStep1Body": "Sıradaki bloğu tahtada istediğin boş kareye yerleştir.",
+  "tutorialStep2Title": "Eşleri birleştir",
+  "tutorialStep2Body": "Aynı sayılar yan yana ya da alt alta gelince birleşip ikiye katlanır. Yeni sayı da eşini bulursa zincir kurarsın, puan katlanır!",
+  "tutorialStep3Title": "Cep ve Geri al",
+  "tutorialStep3Body": "Cep ile bir bloğu sonraya sakla. Yanlış hamleyi Geri al ile düzelt. Tahta dolunca oyun biter.",
+  "tutorialUndoCard": "GERİ AL"
+}
