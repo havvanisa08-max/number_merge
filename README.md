@@ -1,6 +1,7 @@
 # Number Merge
 
 "Yerleştir ve zincirle" tarzında, Android için geliştirilen 2D sayı birleştirme oyunu (Flutter).
+İnternet olmadan tamamen oynanır; reklamlar yalnızca isteğe bağlı ek haklar içindir.
 
 ## Oyun kuralları
 1. 5×5 tahta; oyun birkaç küçük blokla başlar.
@@ -12,25 +13,35 @@
 7. Gelen sayıların aralığı, ulaşılan en büyük sayıya göre büyür (2–8 ile başlar, en fazla 4–64).
 8. Hamle sonrası boş kare kalmazsa oyun biter.
 9. Puan: oluşan sayı × zincir adımı + 3 ve daha fazla blokluk gruplar için bonus.
+10. **Geri al:** Son 3 hamleye kadar geri alınabilir (tahta, puan, sıra ve cep dahil). Her oyun 2 hakla başlar; hak bitince oyuncu isterse ödüllü reklam izleyip +1 hak alır. Oyun bittikten sonra da kullanılabilir.
+11. **3 kare aç (kurtarma):** Oyun bittiğinde, oyun başına bir kez, ödüllü reklam izlenerek tahtadaki en küçük 3 blok kaldırılır ve oyun devam eder. Puan vermez.
+
+## Reklamlar (AdMob)
+- Yalnızca **ödüllü** reklam kullanılır; reklam asla kendiliğinden açılmaz, oyuncu bir butona basarak ister.
+- Şu an **Google'ın resmi test kimlikleri** kullanılıyor (`lib/config/ad_config.dart` ve `android/app/src/main/AndroidManifest.xml`). Yayından önce AdMob panelinde oluşturulan gerçek kimliklerle değiştirilmeli; gerçek kimlikler herkese açık bir depoya konmamalı.
+- Reklam göstermeden önce Google UMP izin akışı çalışır (gerekli bölgelerde izin formu).
+- Çevrimdışıyken ya da reklam yüklenemezken reklamlı butonlar pasif görünür ("Reklam şu an yüklenemedi"); oyun etkilenmez.
 
 ## Proje yapısı
 ```
 lib/
   game/        Saf oyun motoru (Flutter'a bağımlı değil)
-    models.dart   Pos, Tile, olaylar (TilePlaced, TilesMerged, GameOver)
-    engine.dart   Yerleştirme, BFS ile grup bulma, zincir çözümü, cep, kayıt
+    models.dart   Pos, Tile, olaylar (TilePlaced, TilesMerged, TilesCleared, GameOver)
+    engine.dart   Yerleştirme, zincir çözümü, cep, geri al, kurtarma, kayıt (JSON)
     spawner.dart  Sıradaki sayının ağırlıklı seçimi
-  ui/          (Aşama 2+) ekranlar, widget'lar, tema
-  services/    (Aşama 4) kayıt, ses, titreşim
+  config/      Reklam kimlikleri (şimdilik test)
+  services/    Kayıt (SharedPreferences), ses, titreşim, ödüllü reklam
+  ui/          Tema, ekranlar (menü, oyun, nasıl oynanır), widget'lar
   main.dart    Uygulama girişi
-test/
-  engine_test.dart
+assets/sounds/ Oyunun kendi ürettiği ses efektleri
+tool/gen_sounds.dart  Sesleri sıfırdan sentezleyen betik (dart run tool/gen_sounds.dart)
+test/          Motor, kayıt, menü, oyun ekranı ve aşama 5 testleri
+shots/         Emülatör ekran görüntüleri
 ```
 
 ## Çalıştırma
 Flutter SDK kurulu olmalı.
 ```
-flutter create . --org com.numbermerge --platforms=android   # yalnızca ilk sefer, android/ klasörünü üretir
 flutter pub get
 flutter test
 flutter run

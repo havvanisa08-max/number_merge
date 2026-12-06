@@ -85,6 +85,28 @@ void main() {
             env(local, 0.003, len, step == arp.length - 1 ? 6 : 14);
       }));
 
+  // Geri al: inen, yumuşak iki nota ("geri sar" hissi).
+  write(dir, 'undo.wav', synth(0.26, (t) {
+    final f = 990 - 520 * min(1.0, t / 0.2);
+    return 0.6 *
+        (sin(2 * pi * f * t) + 0.25 * sin(2 * pi * f * 2 * t)) *
+        env(t, 0.004, 0.26, 10);
+  }));
+
+  // Kurtarma: üç parlak "pıt" ve hafif yükselen kuyruk.
+  write(dir, 'rescue.wav', synth(0.7, (t) {
+    const pops = [0.0, 0.09, 0.18];
+    const freqs = [1046.5, 1318.5, 1568.0];
+    var s = 0.0;
+    for (var i = 0; i < pops.length; i++) {
+      final local = t - pops[i];
+      if (local < 0) continue;
+      s += sin(2 * pi * freqs[i] * t) * env(local, 0.002, 0.5, 11);
+    }
+    final shimmer = sin(2 * pi * (1800 + 900 * t) * t) * env(t, 0.05, 0.7, 6);
+    return 0.45 * s + 0.12 * shimmer;
+  }));
+
   stdout.writeln('Sesler ${dir.path} klasörüne yazıldı.');
 }
 

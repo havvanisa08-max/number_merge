@@ -77,6 +77,14 @@ class TilesMerged extends GameEvent {
   int get groupSize => consumed.length + 1;
 }
 
+/// Kurtarma: en küçük bloklar tahtadan kaldırıldı ("3 kare aç").
+class TilesCleared extends GameEvent {
+  final List<(Tile, Pos)> cleared;
+  const TilesCleared(this.cleared);
+
+  List<Pos> get positions => [for (final (_, p) in cleared) p];
+}
+
 /// Tahtada boş yer kalmadı.
 class GameOver extends GameEvent {
   final int finalScore;

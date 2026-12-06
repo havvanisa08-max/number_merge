@@ -25,6 +25,14 @@ class HapticsService {
     if (_on) HapticFeedback.selectionClick();
   }
 
+  void undo() {
+    if (_on) HapticFeedback.lightImpact();
+  }
+
+  void rescue() {
+    if (_on) HapticFeedback.mediumImpact();
+  }
+
   void gameOver() {
     if (_on) HapticFeedback.heavyImpact();
   }

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../game/engine.dart';
 import '../../game/models.dart';
+import '../../services/ads_service.dart';
 import '../../services/app_services.dart';
 import '../../services/audio_service.dart';
 import '../theme.dart';
@@ -135,6 +136,121 @@ class _GameScreenState extends State<GameScreen> {
     Navigator.of(context).maybePop();
   }
 
+  // ------------------------------------------------------------ Geri al
+
+  bool get _undoAvailable => !_animating && _engine.undoDepth > 0;
+
+  Future<void> _onUndo() async {
+    if (!_undoAvailable) return;
+    _services.audio.play(Sfx.tap);
+    if (_engine.undosLeft == 0) {
+      final earned = await _offerRewardedAd(
+        title: 'Geri al hakkın kalmadı',
+        message: 'Kısa bir reklam izleyerek 1 geri al hakkı kazanabilirsin.',
+        action: 'Reklam izle, +1 geri al',
+      );
+      if (!earned || !mounted) return;
+      _engine.addUndo(1);
+    }
+    _performUndo();
+  }
+
+  /// Motoru bir hamle geri alır; değişmeyen bloklar yerinde kalır, giden
+  /// bloklar büyüyüp kaybolur, geri gelenler belirir.
+  void _performUndo() {
+    final previous = <Pos, BoardTile>{
+      for (final t in _tiles.values)
+        if (!t.fading && !t.vanish) t.pos: t,
+    };
+    if (!_engine.undo()) return;
+    _services.haptics.undo();
+    _services.audio.play(Sfx.undo);
+    setState(() {
+      _tiles.clear();
+      for (final p in _engine.allPositions) {
+        final t = _engine.tileAt(p);
+        if (t == null) continue;
+        final old = previous[p];
+        final same = old != null && old.tile.value == t.value;
+        if (same) previous.remove(p);
+        _tiles[t.id] =
+            BoardTile(t, p, appear: same ? TileAppear.none : TileAppear.pop);
+      }
+      for (final old in previous.values) {
+        _tiles[old.tile.id] = old.copyWith(vanish: true);
+      }
+      _floaters.clear();
+      _displayScore = _engine.score;
+      _showGameOver = false;
+      _newRecord = false;
+    });
+    _save();
+    _dropVanished();
+  }
+
+  void _dropVanished() {
+    Future<void>.delayed(BoardView.vanishDuration, () {
+      if (mounted) setState(() => _tiles.removeWhere((_, t) => t.vanish));
+    });
+  }
+
+  // ------------------------------------------------------------ Kurtarma
+
+  Future<void> _onRescue() async {
+    if (_engine.rescueUsed || _animating) return;
+    _services.audio.play(Sfx.tap);
+    final earned = await _services.rewards.showRewarded();
+    if (!earned || !mounted) return;
+    final cleared = _engine.clearSmallest(3);
+    if (cleared == null) return;
+    _services.haptics.rescue();
+    _services.audio.play(Sfx.rescue);
+    setState(() {
+      _showGameOver = false;
+      _newRecord = false;
+      for (final (tile, _) in cleared.cleared) {
+        final shown = _tiles[tile.id];
+        if (shown != null) _tiles[tile.id] = shown.copyWith(vanish: true);
+      }
+      _addFloater(const Pos(2, 2), '3 kare açıldı!', highlight: true);
+    });
+    _save();
+    _dropVanished();
+  }
+
+  /// Ödüllü reklam teklif eder. Oyuncu kabul edip reklamı sonuna kadar
+  /// izlerse 	rue döner. Reklam hazır değilse buton pasif görünür.
+  Future<bool> _offerRewardedAd({
+    required String title,
+    required String message,
+    required String action,
+  }) async {
+    final rewards = _services.rewards;
+    final accepted = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Kapat',
+      barrierColor: AppColors.ink.withValues(alpha: 0.25),
+      transitionDuration: const Duration(milliseconds: 220),
+      transitionBuilder: (_, anim, __, child) => FadeTransition(
+        opacity: anim,
+        child: ScaleTransition(
+          scale: Tween(begin: 0.92, end: 1.0)
+              .animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
+          child: child,
+        ),
+      ),
+      pageBuilder: (context, _, __) => _AdOfferDialog(
+        rewards: rewards,
+        title: title,
+        message: message,
+        action: action,
+      ),
+    );
+    if (accepted != true) return false;
+    return rewards.showRewarded();
+  }
+
   // ------------------------------------------------------------ Oynatma
 
   Future<void> _wait(Duration d) => Future<void>.delayed(d);
@@ -190,6 +306,9 @@ class _GameScreenState extends State<GameScreen> {
               }
             });
             await _wait(TileView.bounceDuration);
+
+          case TilesCleared():
+            break;
 
           case GameOver():
             await _wait(const Duration(milliseconds: 300));
@@ -284,13 +403,11 @@ class _GameScreenState extends State<GameScreen> {
                               onHold: _onHold,
                             ),
                             const Spacer(flex: 1),
-                            const Text(
-                              'Boş bir kareye dokun · eşleri birleştir',
-                              style: TextStyle(
-                                color: AppColors.inkSoft,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            _UndoButton(
+                              key: const ValueKey('undo-button'),
+                              undosLeft: _engine.undosLeft,
+                              enabled: _undoAvailable && !_showGameOver,
+                              onTap: _onUndo,
                             ),
                             SizedBox(height: c.maxHeight * 0.025),
                           ],
@@ -301,12 +418,21 @@ class _GameScreenState extends State<GameScreen> {
                 ),
                 if (_showGameOver)
                   Positioned.fill(
-                    child: _GameOverOverlay(
-                      score: _engine.score,
-                      best: best,
-                      newRecord: _newRecord,
-                      onReplay: _restart,
-                      onMenu: _toMenu,
+                    child: ListenableBuilder(
+                      listenable: _services.rewards,
+                      builder: (context, _) => _GameOverOverlay(
+                        score: _engine.score,
+                        best: best,
+                        newRecord: _newRecord,
+                        undosLeft: _engine.undosLeft,
+                        canUndo: _engine.undoDepth > 0,
+                        canRescue: !_engine.rescueUsed,
+                        adReady: _services.rewards.isReady,
+                        onReplay: _restart,
+                        onMenu: _toMenu,
+                        onUndo: _onUndo,
+                        onRescue: _onRescue,
+                      ),
                     ),
                   ),
               ],
@@ -416,19 +542,34 @@ class _GameOverOverlay extends StatelessWidget {
   final int score;
   final int best;
   final bool newRecord;
+  final int undosLeft;
+  final bool canUndo;
+  final bool canRescue;
+  final bool adReady;
   final VoidCallback onReplay;
   final VoidCallback onMenu;
+  final VoidCallback onUndo;
+  final VoidCallback onRescue;
 
   const _GameOverOverlay({
     required this.score,
     required this.best,
     required this.newRecord,
+    required this.undosLeft,
+    required this.canUndo,
+    required this.canRescue,
+    required this.adReady,
     required this.onReplay,
     required this.onMenu,
+    required this.onUndo,
+    required this.onRescue,
   });
 
   @override
   Widget build(BuildContext context) {
+    final undoNeedsAd = undosLeft == 0;
+    final undoEnabled = canUndo && (!undoNeedsAd || adReady);
+    final adMissing = !adReady && (canRescue || (canUndo && undoNeedsAd));
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 320),
@@ -444,69 +585,373 @@ class _GameOverOverlay extends StatelessWidget {
         ),
       ),
       child: Center(
+        child: SingleChildScrollView(
+          child: Container(
+            width: 340,
+            margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.fromLTRB(22, 28, 22, 20),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(32),
+              boxShadow: softShadow,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (newRecord) const _RecordBadge(),
+                Text(
+                  newRecord ? 'Harika oyun!' : 'Oyun bitti',
+                  style: const TextStyle(
+                      fontSize: 30, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Tahtada boş kare kalmadı',
+                  style: TextStyle(
+                    color: AppColors.inkSoft,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ResultStat(
+                        label: 'PUAN',
+                        value: score,
+                        color: AppColors.accentDark,
+                      ),
+                    ),
+                    Container(width: 1.5, height: 48, color: AppColors.slot),
+                    Expanded(
+                      child: _ResultStat(
+                        label: 'EN İYİ',
+                        value: best,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                PillButton(
+                  key: const ValueKey('replay-button'),
+                  label: 'Tekrar oyna',
+                  icon: Icons.replay_rounded,
+                  onTap: onReplay,
+                ),
+                if (canUndo || canRescue) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      if (canUndo)
+                        Expanded(
+                          child: _SecondaryAction(
+                            key: const ValueKey('gameover-undo'),
+                            icon: Icons.undo_rounded,
+                            label: 'Geri al',
+                            caption: undoNeedsAd
+                                ? 'Reklam izle'
+                                : '$undosLeft hak kaldı',
+                            showAdMark: undoNeedsAd,
+                            enabled: undoEnabled,
+                            onTap: onUndo,
+                          ),
+                        ),
+                      if (canUndo && canRescue) const SizedBox(width: 10),
+                      if (canRescue)
+                        Expanded(
+                          child: _SecondaryAction(
+                            key: const ValueKey('gameover-rescue'),
+                            icon: Icons.grid_view_rounded,
+                            label: '3 kare aç',
+                            caption: 'Reklam izle, devam et',
+                            showAdMark: true,
+                            enabled: adReady,
+                            onTap: onRescue,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (adMissing)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Reklam şu an yüklenemedi',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkSoft,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 12),
+                PillButton(
+                  key: const ValueKey('gameover-menu-button'),
+                  label: 'Ana menü',
+                  icon: Icons.home_rounded,
+                  primary: false,
+                  height: 52,
+                  onTap: onMenu,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Oyun sonu panelindeki ikincil, sakin seçenek kartı.
+class _SecondaryAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String caption;
+  final bool showAdMark;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _SecondaryAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.caption,
+    required this.showAdMark,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: enabled ? onTap : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: enabled ? 1 : 0.45,
         child: Container(
-          width: 340,
-          margin: const EdgeInsets.symmetric(horizontal: 28),
-          padding: const EdgeInsets.fromLTRB(24, 30, 24, 24),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(32),
-            boxShadow: softShadow,
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.board, width: 1.5),
           ),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              if (newRecord) const _RecordBadge(),
-              Text(
-                newRecord ? 'Harika oyun!' : 'Oyun bitti',
-                style:
-                    const TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Tahtada boş kare kalmadı',
-                style: TextStyle(
-                  color: AppColors.inkSoft,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 20),
               Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: _ResultStat(
-                      label: 'PUAN',
-                      value: score,
-                      color: AppColors.accentDark,
-                    ),
-                  ),
-                  Container(width: 1.5, height: 48, color: AppColors.slot),
-                  Expanded(
-                    child: _ResultStat(
-                      label: 'EN İYİ',
-                      value: best,
-                      color: AppColors.ink,
+                  Icon(icon, size: 22, color: AppColors.ink),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 24),
-              PillButton(
-                key: const ValueKey('replay-button'),
-                label: 'Tekrar oyna',
-                icon: Icons.replay_rounded,
-                onTap: onReplay,
-              ),
-              const SizedBox(height: 10),
-              PillButton(
-                key: const ValueKey('gameover-menu-button'),
-                label: 'Ana menü',
-                icon: Icons.home_rounded,
-                primary: false,
-                height: 54,
-                onTap: onMenu,
+              const SizedBox(height: 2),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (showAdMark) ...[
+                    const Icon(Icons.smart_display_rounded,
+                        size: 14, color: AppColors.inkSoft),
+                    const SizedBox(width: 3),
+                  ],
+                  Flexible(
+                    child: Text(
+                      caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkSoft,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tahtanın altındaki "Geri al" butonu; rozet kalan hakkı gösterir.
+class _UndoButton extends StatelessWidget {
+  final int undosLeft;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  const _UndoButton({
+    super.key,
+    required this.undosLeft,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: enabled ? onTap : null,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 150),
+        opacity: enabled ? 1 : 0.45,
+        child: Container(
+          height: 50,
+          padding: const EdgeInsets.only(left: 18, right: 8),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: softShadow,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.undo_rounded, color: AppColors.ink, size: 24),
+              const SizedBox(width: 8),
+              const Text(
+                'Geri al',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(width: 10),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                transitionBuilder: (c, a) =>
+                    ScaleTransition(scale: a, child: c),
+                child: Container(
+                  key: ValueKey(undosLeft),
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: undosLeft > 0 ? AppColors.accent : AppColors.slot,
+                    shape: BoxShape.circle,
+                  ),
+                  child: undosLeft > 0
+                      ? Text(
+                          '$undosLeft',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
+                        )
+                      : const Icon(Icons.smart_display_rounded,
+                          size: 18, color: AppColors.inkSoft),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Reklam izle, +1 geri al" teklifi. Asla kendiliğinden açılmaz.
+class _AdOfferDialog extends StatelessWidget {
+  final RewardService rewards;
+  final String title;
+  final String message;
+  final String action;
+
+  const _AdOfferDialog({
+    required this.rewards,
+    required this.title,
+    required this.message,
+    required this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Material(
+        color: Colors.transparent,
+        child: Container(
+          width: 320,
+          margin: const EdgeInsets.symmetric(horizontal: 24),
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 18),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(28),
+            boxShadow: softShadow,
+          ),
+          child: ListenableBuilder(
+            listenable: rewards,
+            builder: (context, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.undo_rounded,
+                    size: 40, color: AppColors.accentDark),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.inkSoft,
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Opacity(
+                  opacity: rewards.isReady ? 1 : 0.45,
+                  child: IgnorePointer(
+                    ignoring: !rewards.isReady,
+                    child: PillButton(
+                      key: const ValueKey('ad-offer-watch'),
+                      label: action,
+                      icon: Icons.smart_display_rounded,
+                      height: 56,
+                      onTap: () => Navigator.of(context).pop(true),
+                    ),
+                  ),
+                ),
+                if (!rewards.isReady)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Reklam şu an yüklenemedi',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.inkSoft,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                TextButton(
+                  key: const ValueKey('ad-offer-cancel'),
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text(
+                    'Vazgeç',
+                    style: TextStyle(
+                      color: AppColors.inkSoft,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

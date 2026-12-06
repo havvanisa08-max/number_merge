@@ -14,9 +14,20 @@ import 'spawner.dart';
 /// * Puan = oluşan değer × zincir adımı; 3+ blokluk gruplarda ek bonus.
 /// * Cep: Oyuncu her hamlede bir kez sıradaki bloğu cepteki ile değiştirebilir.
 /// * Çözümden sonra boş hücre kalmazsa oyun biter.
+/// * Geri al: son hamleler (en fazla [maxHistory]) geri alınabilir; her geri
+///   alma bir hak harcar. Oyun [startingUndos] hakla başlar.
+/// * Kurtarma: oyun başına bir kez en küçük bloklar kaldırılarak yer açılır.
 class GameEngine {
+  static const startingUndos = 2;
+  static const maxHistory = 3;
+
   final int size;
   final TileSpawner _spawner;
+
+  /// Hamlelerden önceki durumlar (en yenisi sonda).
+  final List<Map<String, dynamic>> _history = [];
+  int undosLeft = startingUndos;
+  bool rescueUsed = false;
 
   List<Tile?> _cells = const [];
   int current = 0;
@@ -101,6 +112,9 @@ class GameEngine {
     held = null;
     holdUsedThisTurn = false;
     isOver = false;
+    _history.clear();
+    undosLeft = startingUndos;
+    rescueUsed = false;
 
     var placed = 0;
     var guard = 0;
@@ -120,6 +134,9 @@ class GameEngine {
   /// Hücre dolu ya da oyun bitmişse `null` döner (hamle geçersiz).
   MoveResult? place(Pos p) {
     if (isOver || !inBounds(p) || !isEmpty(p)) return null;
+
+    _history.add(_snapshot());
+    if (_history.length > maxHistory) _history.removeAt(0);
 
     final events = <GameEvent>[];
     final placedTile = _newTile(current);
@@ -192,11 +209,56 @@ class GameEngine {
     return true;
   }
 
+  // ---------------------------------------------------------------- Geri al
+
+  bool get canUndo => undosLeft > 0 && _history.isNotEmpty;
+
+  /// Geri alınabilecek hamle sayısı (haktan bağımsız).
+  int get undoDepth => _history.length;
+
+  /// Son hamleyi geri alır ve bir hak harcar. Oyun bitmiş olsa bile çalışır;
+  /// bu durumda oyun yeniden açılır.
+  bool undo() {
+    if (!canUndo) return false;
+    _restore(_history.removeLast());
+    undosLeft--;
+    return true;
+  }
+
+  void addUndo(int n) {
+    if (n > 0) undosLeft += n;
+  }
+
+  // ---------------------------------------------------------------- Kurtarma
+
+  /// En küçük [n] bloğu kaldırır (eşitlikte satır/sütun sırasına göre).
+  /// Oyun başına bir kez kullanılabilir; puan vermez. Kurtarma zaten
+  /// kullanıldıysa ya da tahtada blok yoksa `null` döner.
+  TilesCleared? clearSmallest(int n) {
+    if (rescueUsed || n <= 0) return null;
+    final tiles = <(Tile, Pos)>[
+      for (final p in allPositions)
+        if (tileAt(p) case final t?) (t, p),
+    ];
+    if (tiles.isEmpty) return null;
+    tiles.sort((a, b) {
+      final byValue = a.$1.value.compareTo(b.$1.value);
+      return byValue != 0 ? byValue : _index(a.$2).compareTo(_index(b.$2));
+    });
+    final cleared = tiles.take(n).toList();
+    for (final (_, p) in cleared) {
+      _cells[_index(p)] = null;
+    }
+    rescueUsed = true;
+    isOver = emptyCount == 0;
+    // Kurtarmadan sonra eski hamlelere dönülmez.
+    _history.clear();
+    return TilesCleared(cleared);
+  }
+
   // ---------------------------------------------------------------- Kayıt
 
-  Map<String, dynamic> toJson() => {
-        'v': 1,
-        'size': size,
+  Map<String, dynamic> _snapshot() => {
         'cells': values,
         'current': current,
         'next': next,
@@ -206,8 +268,31 @@ class GameEngine {
         'moves': moves,
       };
 
+  void _restore(Map<String, dynamic> s) {
+    _cells = [
+      for (final v in (s['cells'] as List).cast<int>())
+        v == 0 ? null : _newTile(v),
+    ];
+    current = s['current'] as int;
+    next = s['next'] as int;
+    held = s['held'] as int?;
+    holdUsedThisTurn = s['holdUsed'] as bool? ?? false;
+    score = s['score'] as int;
+    moves = s['moves'] as int? ?? 0;
+    isOver = emptyCount == 0;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'v': 2,
+        'size': size,
+        ..._snapshot(),
+        'undosLeft': undosLeft,
+        'rescueUsed': rescueUsed,
+        'history': [for (final h in _history) Map<String, dynamic>.of(h)],
+      };
+
   static GameEngine fromJson(Map<String, dynamic> json, {int? seed}) {
-    return GameEngine.fromValues(
+    final e = GameEngine.fromValues(
       size: json['size'] as int,
       values: (json['cells'] as List).cast<int>(),
       current: json['current'] as int,
@@ -218,6 +303,15 @@ class GameEngine {
       moves: json['moves'] as int? ?? 0,
       seed: seed,
     );
+    e.undosLeft = json['undosLeft'] as int? ?? startingUndos;
+    e.rescueUsed = json['rescueUsed'] as bool? ?? false;
+    final history = json['history'] as List?;
+    if (history != null) {
+      e._history.addAll([
+        for (final h in history) Map<String, dynamic>.from(h as Map),
+      ]);
+    }
+    return e;
   }
 
   // ---------------------------------------------------------------- Yardımcı

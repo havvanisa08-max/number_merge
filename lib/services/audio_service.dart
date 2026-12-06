@@ -15,6 +15,8 @@ enum Sfx {
   hold('hold.wav'),
   tap('tap.wav'),
   gameOver('gameover.wav'),
+  undo('undo.wav'),
+  rescue('rescue.wav'),
   record('record.wav');
 
   final String file;

@@ -12,19 +12,24 @@ class BoardTile {
 
   /// Birleşmede hedefe kayıp kaybolan blok.
   final bool fading;
+
+  /// Yerinde büyüyüp kaybolan blok (kurtarma, geri alma).
+  final bool vanish;
   final TileAppear appear;
 
   const BoardTile(
     this.tile,
     this.pos, {
     this.fading = false,
+    this.vanish = false,
     this.appear = TileAppear.none,
   });
 
-  BoardTile copyWith({Pos? pos, bool? fading}) => BoardTile(
+  BoardTile copyWith({Pos? pos, bool? fading, bool? vanish}) => BoardTile(
         tile,
         pos ?? this.pos,
         fading: fading ?? this.fading,
+        vanish: vanish ?? this.vanish,
         appear: appear,
       );
 }
@@ -56,6 +61,7 @@ class BoardView extends StatelessWidget {
   });
 
   static const slideDuration = Duration(milliseconds: 140);
+  static const vanishDuration = Duration(milliseconds: 260);
 
   @override
   Widget build(BuildContext context) {
@@ -95,8 +101,8 @@ class BoardView extends StatelessWidget {
                 ),
             // Bloklar: kaybolanlar altta kalsın diye önce çizilir.
             for (final t in [
-              ...tiles.where((t) => t.fading),
-              ...tiles.where((t) => !t.fading),
+              ...tiles.where((t) => t.fading || t.vanish),
+              ...tiles.where((t) => !t.fading && !t.vanish),
             ])
               AnimatedPositioned(
                 key: ValueKey(t.tile.id),
@@ -107,13 +113,18 @@ class BoardView extends StatelessWidget {
                 width: cell,
                 height: cell,
                 child: IgnorePointer(
-                  child: AnimatedOpacity(
-                    duration: slideDuration,
-                    opacity: t.fading ? 0 : 1,
-                    child: TileView(
-                      value: t.tile.value,
-                      size: cell,
-                      appear: t.appear,
+                  child: AnimatedScale(
+                    duration: vanishDuration,
+                    curve: Curves.easeOutBack,
+                    scale: t.vanish ? 1.3 : 1,
+                    child: AnimatedOpacity(
+                      duration: t.vanish ? vanishDuration : slideDuration,
+                      opacity: t.fading || t.vanish ? 0 : 1,
+                      child: TileView(
+                        value: t.tile.value,
+                        size: cell,
+                        appear: t.appear,
+                      ),
                     ),
                   ),
                 ),

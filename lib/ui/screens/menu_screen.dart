@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/buttons.dart';
 import '../widgets/tile_view.dart';
 import 'game_screen.dart';
+import 'tutorial_screen.dart';
 
 /// Ana menü: canlı logo, rekor kartı, Oyna / Yeni oyun ve ayarlar.
 class MenuScreen extends StatefulWidget {
@@ -23,6 +24,12 @@ class _MenuScreenState extends State<MenuScreen> {
   late final AppServices _services = AppScope.of(context);
 
   Future<void> _openGame(GameEngine engine) async {
+    final storage = _services.storage;
+    if (!storage.tutorialSeen) {
+      await showTutorial(context);
+      storage.tutorialSeen = true;
+      if (!mounted) return;
+    }
     await Navigator.of(context).push(
       FadeScaleRoute(builder: (_) => GameScreen(engine: engine)),
     );
@@ -39,6 +46,11 @@ class _MenuScreenState extends State<MenuScreen> {
     _services.haptics.select();
     await _services.storage.clearGame();
     await _openGame(GameEngine());
+  }
+
+  void _openHelp() {
+    _services.audio.play(Sfx.tap);
+    showTutorial(context);
   }
 
   void _toggleSound() {
@@ -82,7 +94,19 @@ class _MenuScreenState extends State<MenuScreen> {
                     width: width,
                     child: Column(
                       children: [
-                        const Spacer(flex: 3),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: RoundIconButton(
+                              key: const ValueKey('help-button'),
+                              icon: Icons.question_mark_rounded,
+                              size: 46,
+                              onTap: _openHelp,
+                            ),
+                          ),
+                        ),
+                        const Spacer(flex: 2),
                         _AnimatedLogo(width: width),
                         const SizedBox(height: 22),
                         const _Title(),

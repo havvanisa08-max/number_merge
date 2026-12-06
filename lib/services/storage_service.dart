@@ -63,6 +63,17 @@ class StorageService extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------ Eğitim
+
+  static const _kTutorial = 'tutorial_seen';
+
+  bool get tutorialSeen => _prefs.getBool(_kTutorial) ?? false;
+
+  set tutorialSeen(bool v) {
+    _prefs.setBool(_kTutorial, v);
+    notifyListeners();
+  }
+
   // ------------------------------------------------------------ Kayıtlı oyun
 
   bool get hasSavedGame => _prefs.containsKey(_kGame);

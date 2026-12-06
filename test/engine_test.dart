@@ -148,8 +148,8 @@ void main() {
     });
 
     test('hamle başına bir kez kullanılabilir', () {
-      final e = GameEngine.fromValues(
-          values: empty(), current: 2, next: 8, held: 16);
+      final e =
+          GameEngine.fromValues(values: empty(), current: 2, next: 8, held: 16);
       expect(e.useHold(), isTrue);
       expect(e.current, 16);
       expect(e.held, 2);
